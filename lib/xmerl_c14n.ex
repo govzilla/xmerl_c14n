@@ -33,7 +33,7 @@ defmodule XmerlC14n do
            | xml_text
 
   # Guess who got bit by xmerl making empty strings into atoms?
-  defguardp is_empty(item) when item in [:"", '', ""]
+  defguardp is_empty(item) when item in [:"", ~c"", ""]
 
   ### PUBLIC API
 
@@ -255,19 +255,12 @@ defmodule XmerlC14n do
     do_canonical_name("", name, namespace)
   end
 
-  defp canonical_name({:xmlElement, _, _, {prefix, name}, namespace, _, _, _, _, _, _, _}) do
-    do_canonical_name(prefix, name, namespace)
-  end
-
-  defp canonical_name({:xmlElement, name, _, _, namespace, _, _, _, _, _, _, _}) do
-    do_canonical_name("", name, namespace)
-  end
-
   # Returns the canonical namespace-URI-prefix-resolved version of an XML name
   defp do_canonical_name(prefix, name, {:xmlNamespace, default, nodes} = namespace) do
-    with {:ok, namespace_part} <- find_namespace_by_prefix(prefix, default, nodes) do
-      namespace_part <> atom_to_string(name)
-    else
+    case find_namespace_by_prefix(prefix, default, nodes) do
+      {:ok, namespace_part} ->
+        namespace_part <> atom_to_string(name)
+
       {:error, :namespace_not_found} ->
         bad_args = %{prefix: prefix, namespace: namespace}
 
@@ -326,8 +319,8 @@ defmodule XmerlC14n do
 
   defp filter_default_ns({:xmlAttribute, _, _, {:xmlns, _}, _, _, _, _, _, _}), do: false
   defp filter_default_ns({:xmlAttribute, :xmlns, _, _, _, _, _, _, _, _}), do: false
-  defp filter_default_ns({:xmlAttribute, _, _, {'xmlns', _}, _, _, _, _, _, _}), do: false
-  defp filter_default_ns({:xmlAttribute, 'xmlns', _, _, _, _, _, _, _, _}), do: false
+  defp filter_default_ns({:xmlAttribute, _, _, {~c"xmlns", _}, _, _, _, _, _, _}), do: false
+  defp filter_default_ns({:xmlAttribute, ~c"xmlns", _, _, _, _, _, _, _, _}), do: false
   defp filter_default_ns({:xmlAttribute, _, _, _, _, _, _, _, _, _}), do: true
 
   # Returns the list of namespace prefixes "needed" by an element in canonical form
@@ -351,7 +344,7 @@ defmodule XmerlC14n do
   end
 
   defp add_needed_namespaces(
-         {:xmlAttribute, _, _, {'xmlns', prefix}, _, _, _, _, _, _},
+         {:xmlAttribute, _, _, {~c"xmlns", prefix}, _, _, _, _, _, _},
          needed_namespaces,
          inclusive_namespaces
        ) do
@@ -456,7 +449,7 @@ defmodule XmerlC14n do
          inclusive_namespaces
        ) do
     children
-    |> Enum.map(fn child ->
+    |> Enum.map_join("\n", fn child ->
       do_canonicalize(
         child,
         known_namespaces,
@@ -465,7 +458,6 @@ defmodule XmerlC14n do
         inclusive_namespaces
       )
     end)
-    |> Enum.join("\n")
     |> String.trim()
   end
 
@@ -581,7 +573,7 @@ defmodule XmerlC14n do
   defp xmlns_namespaces(namespaces, known_namespaces) do
     namespaces
     |> Enum.sort()
-    |> Enum.map(fn namespace ->
+    |> Enum.map_join(" ", fn namespace ->
       safe_ns = xml_safe_string(namespace, true)
 
       safe_namespace_uri =
@@ -591,7 +583,6 @@ defmodule XmerlC14n do
 
       ~s{xmlns:#{safe_ns}="#{safe_namespace_uri}"}
     end)
-    |> Enum.join(" ")
   end
 
   defp find_known_namespace_uri(_namespace, []), do: ""
@@ -602,9 +593,9 @@ defmodule XmerlC14n do
   end
 
   defp attributes(sorted_attributes, active_namespaces) do
-    sorted_attributes
-    |> Enum.map(fn attr -> canonicalize_attribute(attr, active_namespaces) end)
-    |> Enum.join(" ")
+    Enum.map_join(sorted_attributes, " ", fn attr ->
+      canonicalize_attribute(attr, active_namespaces)
+    end)
   end
 
   defp open_tag(

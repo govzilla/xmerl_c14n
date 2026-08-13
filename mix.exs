@@ -4,7 +4,7 @@ defmodule XmerlC14n.MixProject do
   def project do
     [
       app: :xmerl_c14n,
-      version: "0.2.0",
+      version: "0.2.1",
       elixir: "~> 1.4",
       elixirc_paths: elixirc_paths(Mix.env()),
       build_embedded: Mix.env() == :prod,
@@ -21,17 +21,17 @@ defmodule XmerlC14n.MixProject do
   # Run "mix help compile.app" to learn about applications.
   def application do
     [
-      extra_applications: [:logger]
+      extra_applications: [:logger, :xmerl]
     ]
   end
 
   # Run "mix help deps" to learn about dependencies.
   defp deps do
     [
-      {:credo, "~> 0.10.0", only: [:dev, :test], runtime: false},
-      {:ex_doc, "~> 0.20", only: :dev},
-      {:mix_test_watch, "~> 0.5", only: :dev, runtime: false},
-      {:stream_data, "~> 0.4", only: :test}
+      {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
+      {:ex_doc, "~> 0.34", only: :dev},
+      {:mix_test_watch, "~> 1.2", only: :dev, runtime: false},
+      {:stream_data, "~> 1.1", only: :test}
     ]
   end
 
