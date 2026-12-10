@@ -186,6 +186,15 @@ defmodule XmerlC14nTest do
     end
   end
 
+  describe "character escaping" do
+    test "keeps tab and line feed literal in text and writes them as references in attributes" do
+      original_xml = ~s(<doc a="1&#9;2&#10;3"><text>1\t2\n3</text></doc>)
+
+      assert {:ok, ~s(<doc a="1&#x9;2&#xA;3"><text>1\t2\n3</text></doc>)} ==
+               XmerlC14n.canonicalize(original_xml, true)
+    end
+  end
+
   describe "canonicalize!/1" do
     # NOTE: Not tested explicitly because it just calls canonicalize!/2 with a second
     # parameter of true, which is tested under that describe block

@@ -214,8 +214,9 @@ defmodule XmerlC14n do
 
   defp xml_safe_string("", _quotes), do: ""
 
-  defp xml_safe_string("\n" <> rest, false) do
-    "\n" <> xml_safe_string(rest, false)
+  # In text, C14N 1.0 (section 2.3) replaces only &, <, > and #xD; tab and line feed stay literal.
+  defp xml_safe_string(<<char, rest::binary>>, false) when char in [?\t, ?\n] do
+    <<char>> <> xml_safe_string(rest, false)
   end
 
   defp xml_safe_string(<<next::binary-size(1), rest::binary>>, quotes) when next < " " do
